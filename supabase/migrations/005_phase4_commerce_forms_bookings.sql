@@ -1,7 +1,7 @@
 -- ChatCraft AI phase 4: products and orders with Razorpay payment links,
 -- WhatsApp forms, and appointment booking with reminders.
 
-create extension if not exists btree_gist;
+create extension if not exists btree_gist with schema extensions;
 
 -- Products --------------------------------------------------------------------------
 create table public.wa_products (
