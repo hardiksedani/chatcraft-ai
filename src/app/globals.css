@@ -84,3 +84,25 @@ body {
   color: hsl(var(--foreground));
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/* Chart roles for the analytics page (validated default palette, light and dark). */
+.viz-root {
+  --viz-inbound: #257de0;
+  --viz-outbound: #f47230;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --viz-ink-2: #666666;
+  --viz-read: #1757ac;
+  --viz-delivered: #338ced;
+  --viz-sent: #84b9f3;
+  --viz-failed: #dc3c3d;
+  --viz-pending: #c2c2c2;
+}
+.dark .viz-root {
+  --viz-inbound: #338ced;
+  --viz-outbound: #e76624;
+  --viz-grid: #303030;
+  --viz-axis: #474747;
+  --viz-ink-2: #9c9c9c;
+  --viz-pending: #474747;
+}

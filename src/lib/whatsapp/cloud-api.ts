@@ -121,6 +121,56 @@ export async function verifyCredentials(
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Message templates                                                          */
+/* -------------------------------------------------------------------------- */
+
+export interface MetaTemplate {
+  id: string;
+  name: string;
+  language: string;
+  status: string; // APPROVED, PENDING, REJECTED, PAUSED, DISABLED
+  category: string; // MARKETING, UTILITY, AUTHENTICATION
+  components?: Array<{ type: string; text?: string; format?: string }>;
+}
+
+/** Every template on a WhatsApp Business Account (follows Meta's paging, max 1,000). */
+export async function listTemplates(
+  creds: WhatsAppCredentials,
+): Promise<{ ok: true; templates: MetaTemplate[] } | { ok: false; error: string }> {
+  if (!creds.businessAccountId) {
+    return { ok: false, error: "Add your WhatsApp Business Account ID in Settings first." };
+  }
+  const templates: MetaTemplate[] = [];
+  let url: string | null =
+    `${GRAPH_BASE_URL}/${GRAPH_API_VERSION}/${encodeURIComponent(creds.businessAccountId)}/message_templates` +
+    `?fields=id,name,language,status,category,components&limit=100`;
+  for (let page = 0; url && page < 10; page++) {
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${creds.accessToken}` } });
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Could not reach Meta" };
+    }
+    const data = (await res.json().catch(() => null)) as
+      | { data?: MetaTemplate[]; paging?: { next?: string }; error?: { message?: string } }
+      | null;
+    if (!res.ok || !data) return { ok: false, error: data?.error?.message || `Meta returned ${res.status}` };
+    templates.push(...(data.data ?? []));
+    // Only follow Meta's own next link.
+    const next = data.paging?.next;
+    url = next && next.startsWith(`${GRAPH_BASE_URL}/`) ? next : null;
+  }
+  return { ok: true, templates };
+}
+
+/** Highest {{n}} placeholder in a template body. */
+export function countBodyParams(body: string): number {
+  let max = 0;
+  for (const match of body.matchAll(/\{\{\s*(\d+)\s*\}\}/g)) max = Math.max(max, Number(match[1]));
+  return max;
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Webhook                                                                    */
 /* -------------------------------------------------------------------------- */
 

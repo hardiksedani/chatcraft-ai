@@ -40,7 +40,18 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/whatsapp/c
 
   const patch: Record<string, unknown> = {};
   if (body?.status === "open" || body?.status === "closed") patch.status = body.status;
-  if (body?.assigned_to === null || typeof body?.assigned_to === "string") patch.assigned_to = body.assigned_to;
+  if (body?.assigned_to === null) patch.assigned_to = null;
+  if (typeof body?.assigned_to === "string") {
+    // Only assign to someone in this workspace.
+    const { data: member } = await access.supabase
+      .from("workspace_members")
+      .select("user_id")
+      .eq("workspace_id", access.workspaceId)
+      .eq("user_id", body.assigned_to)
+      .maybeSingle();
+    if (!member) return NextResponse.json({ error: "That person is not in this workspace" }, { status: 400 });
+    patch.assigned_to = body.assigned_to;
+  }
   if (!Object.keys(patch).length) return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
 
   const { data, error } = await access.supabase

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Inbox, LogOut, Menu, Settings, Users, X, Zap } from "lucide-react";
+import { BarChart3, FileText, Inbox, LogOut, Menu, Settings, UserCog, Users, X, Zap } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/hooks/use-workspace";
@@ -15,6 +15,9 @@ const nav = [
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/contacts", label: "Contacts", icon: Users },
   { href: "/automations", label: "Automations", icon: Zap },
+  { href: "/templates", label: "Templates", icon: FileText },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/team", label: "Team", icon: UserCog },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
