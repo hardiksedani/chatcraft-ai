@@ -107,7 +107,7 @@ export function Tabs<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex items-center gap-2 rounded-[10px] px-4 py-2 text-sm font-semibold transition-colors",
+            "flex items-center gap-2 whitespace-nowrap rounded-[10px] px-4 py-2 text-sm font-semibold transition-colors",
             value === o.value ? "bg-violet text-white shadow-[0_6px_14px_rgba(106,61,245,0.3)]" : "text-body hover:text-ink",
           )}
         >

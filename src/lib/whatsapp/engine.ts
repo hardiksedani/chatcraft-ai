@@ -322,7 +322,8 @@ async function answerWithAi(ctx: Ctx, contact: WaContact, conv: WaConversation, 
 
 /**
  * Handle one inbound WhatsApp message: save it once (Meta retries, so the
- * wamid is the dedupe key), then opt-out handling, drips, chatbots, keyword
+ * wamid is the dedupe key), then opt-out handling, drips, forms and bookings,
+ * chatbots, keyword
  * rules, AI replies and finally the default rule.
  */
 export async function processInbound(
@@ -385,6 +386,16 @@ export async function processInbound(
   const { enrollForEvent } = await import("./drips");
   if (info.created) await enrollForEvent(ctx, contact, { type: "new_contact" }).catch(logError("drip"));
   await enrollForEvent(ctx, contact, { type: "keyword", text }).catch(logError("drip"));
+
+  // A form or booking in progress takes the reply first, then their start keywords.
+  const [forms, bookings] = await Promise.all([import("./forms"), import("./bookings")]);
+  for (const step of [bookings.continueBooking, forms.continueForm, forms.triggerForms, bookings.triggerBooking]) {
+    const handled = await step(ctx, contact, text).catch((err) => {
+      console.error("[chatcraft] form or booking step failed", err);
+      return false;
+    });
+    if (handled) return { duplicate: false };
+  }
 
   if (settings.chatbots_enabled) {
     const handled = await runChatbots(ctx, contact, text).catch((err) => {

@@ -224,3 +224,159 @@ export interface WaJob {
   run_at: string;
   attempts: number;
 }
+
+/* Phase 4 ----------------------------------------------------------------- */
+
+export interface WaProduct {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description: string;
+  price: number;
+  currency: string;
+  sku: string | null;
+  image_url: string | null;
+  stock: number | null;
+  active: boolean;
+  created_at: string;
+}
+
+export interface OrderItem {
+  product_id: string;
+  name: string;
+  price: number;
+  qty: number;
+}
+
+export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+export type PaymentStatus = "unpaid" | "link_sent" | "paid" | "refunded" | "failed";
+
+export interface WaOrder {
+  id: string;
+  workspace_id: string;
+  order_number: number;
+  contact_id: string;
+  items: OrderItem[];
+  total: number;
+  currency: string;
+  status: OrderStatus;
+  payment_status: PaymentStatus;
+  payment_link_id: string | null;
+  payment_link_url: string | null;
+  payment_id: string | null;
+  notes: string;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type FormFieldType = "text" | "number" | "email" | "choice" | "date";
+
+export interface FormField {
+  key: string;
+  label: string;
+  type: FormFieldType;
+  options?: string[];
+  required: boolean;
+  save_to_contact?: boolean;
+}
+
+export interface WaForm {
+  id: string;
+  workspace_id: string;
+  name: string;
+  enabled: boolean;
+  keywords: string[];
+  intro: string;
+  fields: FormField[];
+  thank_you: string;
+  tag_on_submit: string | null;
+  submissions: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WaFormResponse {
+  id: string;
+  workspace_id: string;
+  form_id: string;
+  contact_id: string;
+  current_index: number;
+  answers: Record<string, string>;
+  status: "in_progress" | "completed" | "abandoned";
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+}
+
+export interface WaService {
+  id: string;
+  workspace_id: string;
+  name: string;
+  duration_minutes: number;
+  price: number | null;
+  active: boolean;
+  created_at: string;
+}
+
+export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+export interface WaBookingSettings {
+  workspace_id: string;
+  enabled: boolean;
+  timezone: string;
+  hours: Record<Weekday, [string, string][]>;
+  slot_minutes: number;
+  lead_minutes: number;
+  days_ahead: number;
+  keywords: string[];
+  reminder_minutes: number;
+  reminder_template: string | null;
+}
+
+export interface WaBooking {
+  id: string;
+  workspace_id: string;
+  contact_id: string;
+  service_id: string | null;
+  service_name: string;
+  starts_at: string;
+  ends_at: string;
+  status: "confirmed" | "cancelled" | "completed" | "no_show";
+  source: "whatsapp" | "manual";
+  notes: string;
+  created_at: string;
+}
+
+export interface WaBookingSession {
+  id: string;
+  workspace_id: string;
+  contact_id: string;
+  step: "service" | "day" | "time" | "confirm";
+  service_id: string | null;
+  day: string | null;
+  slot: string | null;
+  options: { label: string; value: string }[];
+  completed: boolean;
+  updated_at: string;
+}
+
+export const DEFAULT_BOOKING_SETTINGS: Omit<WaBookingSettings, "workspace_id"> = {
+  enabled: false,
+  timezone: "Asia/Kolkata",
+  hours: {
+    mon: [["10:00", "18:00"]],
+    tue: [["10:00", "18:00"]],
+    wed: [["10:00", "18:00"]],
+    thu: [["10:00", "18:00"]],
+    fri: [["10:00", "18:00"]],
+    sat: [["10:00", "14:00"]],
+    sun: [],
+  },
+  slot_minutes: 30,
+  lead_minutes: 60,
+  days_ahead: 7,
+  keywords: ["book", "appointment"],
+  reminder_minutes: 120,
+  reminder_template: null,
+};

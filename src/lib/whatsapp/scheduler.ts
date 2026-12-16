@@ -1,7 +1,7 @@
 /**
  * The per-minute scheduler behind /api/cron/tick.
  *
- * Each tick: run due jobs (chatbot delays, reminders), send due drip steps,
+ * Each tick: run due jobs (chatbot waits, booking reminders), send due drip steps,
  * start scheduled campaigns, and send the next batch of every running
  * campaign. Queue rows are claimed with "for update skip locked", so two
  * overlapping ticks never send the same message twice.
@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCredentials } from "./account";
+import { sendBookingReminder } from "./bookings";
 import { resumeChatbot } from "./chatbot-engine";
 import { runEnrollment } from "./drips";
 import { sendCampaignBatch, startCampaign } from "./campaigns";
@@ -19,12 +20,8 @@ export type JobHandler = (ctx: Ctx, payload: Record<string, unknown>) => Promise
 
 const handlers: Record<string, JobHandler> = {
   chatbot_resume: (ctx, payload) => resumeChatbot(ctx, String(payload.session_id), String(payload.node_id)),
+  booking_reminder: sendBookingReminder,
 };
-
-/** Phase 4 features (booking reminders and so on) register their job kinds here. */
-export function registerJob(kind: string, handler: JobHandler): void {
-  handlers[kind] = handler;
-}
 
 export interface TickSummary {
   jobs: number;

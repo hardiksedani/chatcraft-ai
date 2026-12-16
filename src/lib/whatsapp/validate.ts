@@ -103,3 +103,144 @@ export function dripFields(body: Record<string, unknown>, partial: boolean): Rec
   }
   return out;
 }
+
+function money(value: unknown): number | undefined {
+  const n = typeof value === "string" ? Number(value) : value;
+  if (typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 10_000_000) return undefined;
+  return Math.round(n * 100) / 100;
+}
+
+/** Build a wa_products row from user input. */
+export function productFields(body: Record<string, unknown>, partial: boolean): Record<string, unknown> | string {
+  const out: Record<string, unknown> = {};
+  if (!partial || "name" in body) {
+    const name = str(body.name, 200);
+    if (!name) return "Give the product a name";
+    out.name = name;
+  }
+  if (!partial || "price" in body) {
+    const price = money(body.price);
+    if (price === undefined) return "Enter a price";
+    out.price = price;
+  }
+  if ("description" in body) out.description = str(body.description, 2000) ?? "";
+  if ("sku" in body) out.sku = str(body.sku, 80) ?? null;
+  if ("image_url" in body) {
+    const url = str(body.image_url, 1000);
+    if (url && !/^https:\/\//.test(url)) return "The image link must start with https://";
+    out.image_url = url ?? null;
+  }
+  if ("stock" in body) {
+    const stock = body.stock === null || body.stock === "" ? null : Math.round(Number(body.stock));
+    if (stock !== null && (!Number.isFinite(stock) || stock < 0)) return "Stock must be 0 or more";
+    out.stock = stock;
+  }
+  if (typeof body.currency === "string" && /^[A-Z]{3}$/.test(body.currency)) out.currency = body.currency;
+  if (typeof body.active === "boolean") out.active = body.active;
+  return out;
+}
+
+const FIELD_TYPES = ["text", "number", "email", "choice", "date"];
+
+/** Build a wa_forms row from user input. */
+export function formFields(body: Record<string, unknown>, partial: boolean): Record<string, unknown> | string {
+  const out: Record<string, unknown> = {};
+  if (!partial || "name" in body) {
+    const name = str(body.name, 120);
+    if (!name) return "Give the form a name";
+    out.name = name;
+  }
+  if (typeof body.enabled === "boolean") out.enabled = body.enabled;
+  if ("keywords" in body) out.keywords = (strList(body.keywords, 20) ?? []).map((k) => k.toLowerCase());
+  if ("intro" in body) out.intro = str(body.intro, 1000) ?? "";
+  if ("thank_you" in body) out.thank_you = str(body.thank_you, 1000) ?? "";
+  if ("tag_on_submit" in body) out.tag_on_submit = str(body.tag_on_submit, 60)?.toLowerCase() ?? null;
+  if (!partial || "fields" in body) {
+    if (!Array.isArray(body.fields) || !body.fields.length) return "Add at least one question";
+    if (body.fields.length > 25) return "A form can have up to 25 questions";
+    const keys = new Set<string>();
+    const fields = [];
+    for (const raw of body.fields as Record<string, unknown>[]) {
+      const label = str(raw?.label, 500);
+      if (!label) return "Every question needs text";
+      const key = (str(raw?.key, 40) ?? label).toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_|_$/g, "") || `q${keys.size + 1}`;
+      if (keys.has(key)) return `Two questions save to "${key}". Give each a different name.`;
+      keys.add(key);
+      const type = FIELD_TYPES.includes(raw?.type as string) ? (raw.type as string) : "text";
+      const options = type === "choice" ? (strList(raw?.options, 10) ?? []).map((o) => o.slice(0, 60)) : undefined;
+      if (type === "choice" && (!options || options.length < 2)) return "A choice question needs at least two options";
+      fields.push({ key, label, type, options, required: raw?.required !== false, save_to_contact: raw?.save_to_contact === true });
+    }
+    out.fields = fields;
+  }
+  return out;
+}
+
+/** Build a wa_services row from user input. */
+export function serviceFields(body: Record<string, unknown>, partial: boolean): Record<string, unknown> | string {
+  const out: Record<string, unknown> = {};
+  if (!partial || "name" in body) {
+    const name = str(body.name, 120);
+    if (!name) return "Give the service a name";
+    out.name = name;
+  }
+  if (!partial || "duration_minutes" in body) {
+    const d = Math.round(Number(body.duration_minutes));
+    if (!Number.isFinite(d) || d < 5 || d > 720) return "Length must be between 5 minutes and 12 hours";
+    out.duration_minutes = d;
+  }
+  if ("price" in body) out.price = body.price === null || body.price === "" ? null : (money(body.price) ?? null);
+  if (typeof body.active === "boolean") out.active = body.active;
+  return out;
+}
+
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Build a wa_booking_settings row from user input. */
+export function bookingSettingsFields(body: Record<string, unknown>): Record<string, unknown> | string {
+  const out: Record<string, unknown> = {};
+  if (typeof body.enabled === "boolean") out.enabled = body.enabled;
+  if (typeof body.timezone === "string") {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: body.timezone });
+      out.timezone = body.timezone;
+    } catch {
+      return "Unknown time zone";
+    }
+  }
+  if (body.hours && typeof body.hours === "object") {
+    const hours: Record<string, [string, string][]> = {};
+    for (const day of DAYS) {
+      const windows = (body.hours as Record<string, unknown>)[day];
+      hours[day] = [];
+      if (!Array.isArray(windows)) continue;
+      for (const w of windows.slice(0, 4)) {
+        if (!Array.isArray(w) || !HHMM.test(String(w[0])) || !HHMM.test(String(w[1])) || String(w[0]) >= String(w[1])) {
+          return `Check the opening hours for ${day}`;
+        }
+        hours[day].push([String(w[0]), String(w[1])]);
+      }
+    }
+    out.hours = hours;
+  }
+  const int = (key: string, min: number, max: number) => {
+    if (!(key in body)) return null;
+    const n = Math.round(Number(body[key]));
+    if (!Number.isFinite(n) || n < min || n > max) return `${key.replace(/_/g, " ")} must be between ${min} and ${max}`;
+    out[key] = n;
+    return null;
+  };
+  for (const [k, min, max] of [
+    ["slot_minutes", 5, 240],
+    ["lead_minutes", 0, 10080],
+    ["days_ahead", 1, 60],
+    ["reminder_minutes", 0, 10080],
+  ] as const) {
+    const error = int(k, min, max);
+    if (error) return error;
+  }
+  if ("keywords" in body) out.keywords = (strList(body.keywords, 10) ?? []).map((k) => k.toLowerCase());
+  if ("reminder_template" in body) out.reminder_template = str(body.reminder_template, 512) ?? null;
+  return out;
+}
