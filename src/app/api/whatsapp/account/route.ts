@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { deleteAccount, getAccountSummary, phoneNumberTaken, saveAccount } from "@/lib/whatsapp/account";
+import { deleteAccount, getAccountSummary, phoneNumberTaken, saveAccount, setWabaId } from "@/lib/whatsapp/account";
 import { requireMember, serviceDb } from "@/lib/whatsapp/auth";
 import { verifyCredentials } from "@/lib/whatsapp/cloud-api";
 import { getSettings } from "@/lib/whatsapp/engine";
@@ -75,4 +75,19 @@ export async function DELETE(request: Request) {
   if (!access.ok) return access.response;
   await deleteAccount(await serviceDb(), access.workspaceId);
   return NextResponse.json({ ok: true });
+}
+
+/** Set the WhatsApp Business Account ID (needed for template sync) without reconnecting. */
+export async function PATCH(request: Request) {
+  const body = await readJson<{ workspaceId?: string; businessAccountId?: string }>(request);
+  const access = await requireMember(body?.workspaceId, { admin: true });
+  if (!access.ok) return access.response;
+  const wabaId = str(body?.businessAccountId, 64);
+  if (!wabaId || !/^\d+$/.test(wabaId)) {
+    return NextResponse.json({ error: "A numeric WhatsApp Business Account ID is required" }, { status: 400 });
+  }
+  const db = await serviceDb();
+  const updated = await setWabaId(db, access.workspaceId, wabaId);
+  if (!updated) return NextResponse.json({ error: "Connect WhatsApp first" }, { status: 409 });
+  return NextResponse.json({ ok: true, account: await getAccountSummary(db, access.workspaceId) });
 }

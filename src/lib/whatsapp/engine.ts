@@ -175,7 +175,20 @@ export async function sendOutbound(
 
   let result: SendResult;
   if (content.type === "template") {
-    result = await sendTemplate(ctx.creds, contact.phone, content.name, content.language, content.params);
+    let language = content.language;
+    if (!language) {
+      // Use the language of the synced template when the caller did not pick one.
+      const { data: tpl } = await ctx.db
+        .from("wa_templates")
+        .select("language")
+        .eq("workspace_id", ctx.workspaceId)
+        .eq("name", content.name)
+        .eq("status", "approved")
+        .limit(1)
+        .maybeSingle();
+      language = (tpl?.language as string | undefined) ?? "en_US";
+    }
+    result = await sendTemplate(ctx.creds, contact.phone, content.name, language, content.params);
   } else if (content.type === "buttons") {
     result = await sendButtons(ctx.creds, contact.phone, content.text, content.buttons);
   } else {
@@ -336,19 +349,26 @@ export async function applyStatus(
   wamid: string,
   status: "sent" | "delivered" | "read" | "failed",
   error?: string,
+  timestamp?: string,
 ): Promise<boolean> {
   const { data } = await db
     .from("wa_messages")
-    .select("id,status")
+    .select("id,status,delivered_at")
     .eq("workspace_id", workspaceId)
     .eq("wamid", wamid)
     .maybeSingle();
   if (!data) return false;
   // Meta can deliver statuses out of order; never move backwards.
   if ((STATUS_RANK[status] ?? 0) <= (STATUS_RANK[data.status as string] ?? 0)) return true;
-  await db
-    .from("wa_messages")
-    .update({ status, ...(status === "failed" ? { error: error ?? "Delivery failed" } : {}) })
-    .eq("id", data.id);
+  // Meta sends a unix timestamp in seconds.
+  const at = timestamp && /^\d+$/.test(timestamp) ? new Date(Number(timestamp) * 1000).toISOString() : new Date().toISOString();
+  const patch: Record<string, unknown> = { status };
+  if (status === "failed") patch.error = error ?? "Delivery failed";
+  if (status === "delivered") patch.delivered_at = at;
+  if (status === "read") {
+    patch.read_at = at;
+    patch.delivered_at = data.delivered_at ?? at; // a read message was delivered too
+  }
+  await db.from("wa_messages").update(patch).eq("id", data.id);
   return true;
 }

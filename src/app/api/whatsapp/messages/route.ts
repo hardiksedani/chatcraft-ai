@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     content = {
       type: "template",
       name: templateName,
-      language: str(body.template?.language, 15) ?? "en_US",
+      language: str(body.template?.language, 15),
       params: strList(body.template?.params, 20) ?? [],
     };
   } else if (text) {

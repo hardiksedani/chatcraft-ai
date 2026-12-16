@@ -42,7 +42,44 @@ export interface WaMessage {
   via: WaMessageVia | null;
   template_name: string | null;
   error: string | null;
+  delivered_at: string | null;
+  read_at: string | null;
   created_at: string;
+}
+
+export interface WaTemplate {
+  id: string;
+  workspace_id: string;
+  name: string;
+  language: string;
+  category: "marketing" | "utility" | "authentication";
+  status: "approved" | "pending" | "rejected" | "paused" | "disabled";
+  body: string;
+  components: unknown[];
+  param_count: number;
+  meta_template_id: string | null;
+  synced_at: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceMember {
+  workspace_id: string;
+  user_id: string;
+  role: "owner" | "admin" | "agent";
+  email: string | null;
+  display_name: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceInvite {
+  id: string;
+  workspace_id: string;
+  email: string;
+  role: "admin" | "agent";
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  revoked_at: string | null;
 }
 
 export interface WaAutoReply {

@@ -108,7 +108,7 @@ async function handleValue(value: WebhookValue): Promise<void> {
 
   for (const status of value.statuses ?? []) {
     const error = status.errors?.[0]?.message ?? status.errors?.[0]?.title;
-    await applyStatus(db, account.workspaceId, status.id, status.status, error).catch((err) =>
+    await applyStatus(db, account.workspaceId, status.id, status.status, error, status.timestamp).catch((err) =>
       console.error("[chatcraft] status update failed", err),
     );
   }

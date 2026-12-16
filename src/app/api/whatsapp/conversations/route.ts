@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const access = await requireMember(workspaceIdFrom(request));
   if (!access.ok) return access.response;
-  const status = new URL(request.url).searchParams.get("status");
+  const params = new URL(request.url).searchParams;
+  const status = params.get("status");
+  const assigned = params.get("assigned"); // "me" | "unassigned" | anything else = all
 
   let query = access.supabase
     .from("wa_conversations")
@@ -16,6 +18,8 @@ export async function GET(request: Request) {
     .order("last_message_at", { ascending: false })
     .limit(200);
   if (status === "open" || status === "closed") query = query.eq("status", status);
+  if (assigned === "me") query = query.eq("assigned_to", access.userId);
+  if (assigned === "unassigned") query = query.is("assigned_to", null);
 
   const { data, error } = await query;
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

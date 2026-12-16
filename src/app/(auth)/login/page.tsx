@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { safeRedirect } from "@/lib/safe-redirect";
 
 function LoginForm() {
   const router = useRouter();
@@ -25,8 +26,7 @@ function LoginForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      const redirect = params.get("redirect");
-      router.push(redirect && redirect.startsWith("/") && !redirect.startsWith("//") ? redirect : "/inbox");
+      router.push(safeRedirect(params.get("redirect"), "/inbox"));
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
@@ -51,6 +51,17 @@ function LoginForm() {
   );
 }
 
+function SignupLink() {
+  const redirect = useSearchParams().get("redirect");
+  const href = redirect ? `/signup?redirect=${encodeURIComponent(safeRedirect(redirect, "/inbox"))}` : "/signup";
+  return (
+    <p className="mt-4 text-center text-sm text-muted-foreground">
+      New here?{" "}
+      <Link href={href} className="text-primary hover:underline">Create an account</Link>
+    </p>
+  );
+}
+
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
@@ -64,10 +75,9 @@ export default function LoginPage() {
           <Suspense>
             <LoginForm />
           </Suspense>
-          <p className="mt-4 text-center text-sm text-muted-foreground">
-            New here?{" "}
-            <Link href="/signup" className="text-primary hover:underline">Create an account</Link>
-          </p>
+          <Suspense>
+            <SignupLink />
+          </Suspense>
         </CardContent>
       </Card>
     </div>

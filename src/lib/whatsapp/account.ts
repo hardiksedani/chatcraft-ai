@@ -31,6 +31,7 @@ export interface WhatsAppAccountSummary {
   connectionType: string | null;
   tokenExpiresAt: string | null;
   connectedAt: string | null;
+  businessAccountId: string | null;
 }
 
 const COLUMNS =
@@ -64,6 +65,7 @@ export async function getAccountSummary(db: SupabaseClient, workspaceId: string)
     connectionType: row?.connection_type ?? null,
     tokenExpiresAt: row?.token_expires_at ?? null,
     connectedAt: row?.connected_at ?? null,
+    businessAccountId: row?.waba_id ?? null,
   };
 }
 
@@ -125,4 +127,14 @@ export async function saveAccount(
 /** Disconnect and forget the number, so it can be connected elsewhere. */
 export async function deleteAccount(db: SupabaseClient, workspaceId: string): Promise<void> {
   await db.from("wa_accounts").delete().eq("workspace_id", workspaceId);
+}
+
+export async function setWabaId(db: SupabaseClient, workspaceId: string, wabaId: string): Promise<boolean> {
+  const { data } = await db
+    .from("wa_accounts")
+    .update({ waba_id: wabaId, updated_at: new Date().toISOString() })
+    .eq("workspace_id", workspaceId)
+    .select("workspace_id")
+    .maybeSingle();
+  return !!data;
 }
