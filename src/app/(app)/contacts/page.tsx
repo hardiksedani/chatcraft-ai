@@ -133,7 +133,7 @@ export default function WhatsAppContactsPage() {
                       </td>
                       <td className="py-2 pr-4">
                         <select
-                          className="rounded-md border bg-background px-2 py-1"
+                          className="rounded-xl border border-input bg-card px-2 py-1"
                           value={c.status}
                           onChange={(e) => void update(c, { status: e.target.value as WaContact["status"] })}
                         >

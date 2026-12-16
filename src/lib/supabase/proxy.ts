@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeRedirect } from "@/lib/safe-redirect";
 import { getSupabaseEnv, SUPABASE_CONFIG_ERROR } from "./env";
 
-const PROTECTED = ["/inbox", "/contacts", "/automations", "/templates", "/analytics", "/team", "/settings", "/onboarding"];
+const PROTECTED = ["/overview", "/inbox", "/contacts", "/automations", "/templates", "/analytics", "/team", "/settings", "/onboarding"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 /** Refresh the Supabase session cookie and guard the app pages. */
@@ -40,7 +40,7 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(target);
   }
   if (user && matches(AUTH_PAGES)) {
-    const destination = safeRedirect(request.nextUrl.searchParams.get("redirect"), "/inbox");
+    const destination = safeRedirect(request.nextUrl.searchParams.get("redirect"), "/overview");
     return NextResponse.redirect(new URL(destination, request.url));
   }
   return response;

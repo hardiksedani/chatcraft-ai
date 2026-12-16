@@ -231,7 +231,7 @@ export default function WhatsAppAutomationsPage() {
                 <Label htmlFor="trigger">When</Label>
                 <select
                   id="trigger"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm"
                   value={form.trigger_type}
                   onChange={(e) => setForm({ ...form, trigger_type: e.target.value as WaAutoReply["trigger_type"] })}
                 >
@@ -249,7 +249,7 @@ export default function WhatsAppAutomationsPage() {
                     <Label htmlFor="match">Match</Label>
                     <select
                       id="match"
-                      className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                      className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm"
                       value={form.match_type}
                       onChange={(e) => setForm({ ...form, match_type: e.target.value as WaAutoReply["match_type"] })}
                     >
@@ -264,7 +264,7 @@ export default function WhatsAppAutomationsPage() {
                 <Label htmlFor="response-type">Reply with</Label>
                 <select
                   id="response-type"
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm"
                   value={form.response_type}
                   onChange={(e) => setForm({ ...form, response_type: e.target.value as WaAutoReply["response_type"] })}
                 >

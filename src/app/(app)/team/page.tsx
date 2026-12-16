@@ -87,7 +87,7 @@ export default function TeamPage() {
       await waFetch(`/api/workspace/members/${member.user_id}?workspaceId=${workspaceId}`, { method: "DELETE" });
       if (leaving) {
         window.localStorage.removeItem("chatcraft.workspace");
-        window.location.href = "/inbox";
+        window.location.href = "/overview";
         return;
       }
       void load();
@@ -129,7 +129,7 @@ export default function TeamPage() {
                   <div className="flex items-center gap-2">
                     {isAdmin && m.role !== "owner" ? (
                       <select
-                        className="rounded-md border bg-background px-2 py-1 text-sm"
+                        className="rounded-xl border border-input bg-card px-2 py-1 text-sm"
                         value={m.role}
                         onChange={(e) => void changeRole(m, e.target.value)}
                         aria-label="Role"
@@ -192,7 +192,7 @@ export default function TeamPage() {
                   <Label htmlFor="invite-role">Role</Label>
                   <select
                     id="invite-role"
-                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm"
                     value={inviteRole}
                     onChange={(e) => setInviteRole(e.target.value as "agent" | "admin")}
                   >

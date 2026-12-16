@@ -53,7 +53,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       if (!res.ok) throw new Error((data as { error?: string }).error ?? "Could not join");
       window.localStorage.setItem("chatcraft.workspace", (data as { workspaceId: string }).workspaceId);
       toast.success(`You joined ${info?.workspaceName}`);
-      router.push("/inbox");
+      router.push("/overview");
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not join");
@@ -69,7 +69,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const back = encodeURIComponent(`/invite/${token}`);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+    <div className="cc-dots cc-auth flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center">
           <Logo className="mb-2 text-lg" />

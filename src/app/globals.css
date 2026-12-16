@@ -2,49 +2,50 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ChatCraft AI "Version 2" palette: light ground, violet primary, mint, coral and sun accents. */
 :root {
-  --background: 0 0% 100%;
-  --foreground: 240 10% 3.9%;
+  --background: 250 100% 98%; /* #F6F4FF */
+  --foreground: 249 57% 12%; /* #120D2E ink */
   --card: 0 0% 100%;
-  --card-foreground: 240 10% 3.9%;
+  --card-foreground: 249 57% 12%;
   --popover: 0 0% 100%;
-  --popover-foreground: 240 10% 3.9%;
-  --primary: 160 84% 32%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 240 4.8% 95.9%;
-  --secondary-foreground: 240 5.9% 10%;
-  --muted: 240 4.8% 95.9%;
-  --muted-foreground: 240 3.8% 46.1%;
-  --accent: 240 4.8% 95.9%;
-  --accent-foreground: 240 5.9% 10%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 240 5.9% 90%;
-  --input: 240 5.9% 90%;
-  --ring: 160 84% 32%;
-  --radius: 0.625rem;
+  --popover-foreground: 249 57% 12%;
+  --primary: 255 90% 60%; /* #6A3DF5 violet */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 255 91% 96%; /* #EDE9FE */
+  --secondary-foreground: 255 73% 49%; /* #4B21D6 */
+  --muted: 250 100% 98%;
+  --muted-foreground: 250 13% 46%; /* #6B6585 */
+  --accent: 256 100% 97%; /* #F3EFFF */
+  --accent-foreground: 255 73% 49%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 254 72% 95%; /* #EEEAFB */
+  --input: 254 80% 91%; /* #DCD5FA */
+  --ring: 255 90% 60%;
+  --radius: 0.875rem;
 }
 
 .dark {
-  --background: 240 10% 3.9%;
+  --background: 249 57% 8%;
   --foreground: 0 0% 98%;
-  --card: 240 10% 6%;
+  --card: 249 50% 12%;
   --card-foreground: 0 0% 98%;
-  --popover: 240 10% 6%;
+  --popover: 249 50% 12%;
   --popover-foreground: 0 0% 98%;
-  --primary: 160 70% 42%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 240 3.7% 15.9%;
+  --primary: 255 90% 66%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 249 40% 20%;
   --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
-  --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
+  --muted: 249 40% 16%;
+  --muted-foreground: 250 20% 72%;
+  --accent: 249 40% 20%;
   --accent-foreground: 0 0% 98%;
-  --destructive: 0 62.8% 30.6%;
+  --destructive: 0 62.8% 45%;
   --destructive-foreground: 0 0% 98%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 3.7% 15.9%;
-  --ring: 160 70% 42%;
+  --border: 249 40% 20%;
+  --input: 249 40% 24%;
+  --ring: 255 90% 66%;
 }
 
 @theme inline {
@@ -71,18 +72,249 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: var(--font-geist-sans);
+  --radius-2xl: calc(var(--radius) + 10px);
+  --radius-3xl: calc(var(--radius) + 14px);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
+
+  /* Brand colours, usable as bg-ink, text-violet-dark, bg-mint and so on. */
+  --color-ink: #120d2e;
+  --color-body: #4a4566;
+  --color-subtle: #6b6585;
+  --color-faint: #8c8799;
+  --color-violet: #6a3df5;
+  --color-violet-dark: #4b21d6;
+  --color-violet-soft: #ede9fe;
+  --color-violet-wash: #f3efff;
+  --color-mint: #19c37d;
+  --color-mint-ink: #052e1c;
+  --color-mint-dark: #0b7a4c;
+  --color-mint-soft: #e9fbf2;
+  --color-coral: #ff6b4a;
+  --color-coral-ink: #3a0e04;
+  --color-coral-text: #c2381c;
+  --color-coral-soft: #fff3ef;
+  --color-sun: #ffc233;
+  --color-sun-ink: #3a2600;
+  --color-sun-text: #8a5a00;
+  --color-sun-soft: #fff4d6;
+  --color-sky-text: #0369a1;
+  --color-sky-soft: #e0f4ff;
+  --color-night: #140b3b;
+  --color-line: #eeeafb;
+  --color-line-strong: #dcd5fa;
+  --color-bubble-out: #ddf8ea;
 }
 
-* {
-  border-color: hsl(var(--border));
+/* Base styles sit in the base layer so Tailwind utilities (border-*, tracking-*) can override them. */
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
 }
 
-body {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
-  font-family: var(--font-sans), system-ui, sans-serif;
+/* ---------- Version 2 visual helpers ---------- */
+
+.cc-dots {
+  background-color: #fbfaff;
+  background-image: radial-gradient(#e4deff 1.2px, transparent 1.2px);
+  background-size: 26px 26px;
+}
+.cc-chat-wall {
+  background-color: #f3f0fb;
+  background-image: radial-gradient(#e2dcf7 1.2px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+
+/* Glossy 3D spheres. */
+.cc-sphere {
+  border-radius: 9999px;
+}
+.cc-sphere-violet {
+  background: radial-gradient(circle at 32% 28%, #b9a4ff 0%, #7b52ff 38%, #4b21d6 75%, #2e128f 100%);
+}
+.cc-sphere-mint {
+  background: radial-gradient(circle at 32% 28%, #9bf2c9 0%, #19c37d 45%, #0b7a4c 100%);
+}
+.cc-sphere-coral {
+  background: radial-gradient(circle at 32% 28%, #ffd6cc 0%, #ff6b4a 50%, #c2381c 100%);
+}
+.cc-sphere-sun {
+  background: radial-gradient(circle at 32% 28%, #ffe7a3 0%, #ffc233 50%, #b07d00 100%);
+}
+.cc-sphere-sky {
+  background: radial-gradient(circle at 32% 28%, #bde7ff 0%, #257de0 50%, #0b4f9c 100%);
+}
+.cc-sphere-pink {
+  background: radial-gradient(circle at 32% 28%, #ffd1de 0%, #ec4899 48%, #9d174d 100%);
+}
+
+@keyframes cc-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes cc-orbit {
+  from {
+    transform: rotateX(60deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(60deg) rotateZ(360deg);
+  }
+}
+@keyframes cc-face {
+  from {
+    transform: rotateZ(0deg) rotateX(-60deg);
+  }
+  to {
+    transform: rotateZ(-360deg) rotateX(-60deg);
+  }
+}
+@keyframes cc-orbit-rev {
+  from {
+    transform: rotateX(60deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(60deg) rotateZ(0deg);
+  }
+}
+@keyframes cc-face-rev {
+  from {
+    transform: rotateZ(-360deg) rotateX(-60deg);
+  }
+  to {
+    transform: rotateZ(0deg) rotateX(-60deg);
+  }
+}
+@keyframes cc-disc-0 {
+  0%,
+  100% {
+    transform: translateZ(0);
+  }
+  50% {
+    transform: translateZ(8px);
+  }
+}
+@keyframes cc-disc-1 {
+  0%,
+  100% {
+    transform: translateZ(30px);
+  }
+  50% {
+    transform: translateZ(42px);
+  }
+}
+@keyframes cc-disc-2 {
+  0%,
+  100% {
+    transform: translateZ(60px);
+  }
+  50% {
+    transform: translateZ(76px);
+  }
+}
+@keyframes cc-orb {
+  0%,
+  100% {
+    transform: translateY(0) rotateX(14deg) rotateY(-18deg);
+  }
+  50% {
+    transform: translateY(-6px) rotateX(14deg) rotateY(-10deg);
+  }
+}
+
+.cc-float-1 {
+  animation: cc-float 6s ease-in-out infinite;
+}
+.cc-float-2 {
+  animation: cc-float 7s ease-in-out -2s infinite;
+}
+.cc-float-3 {
+  animation: cc-float 8s ease-in-out -4s infinite;
+}
+.cc-ring {
+  animation: cc-orbit 46s linear infinite;
+}
+.cc-ring-face {
+  animation: cc-face 46s linear infinite;
+}
+.cc-ring-rev {
+  animation: cc-orbit-rev 70s linear infinite;
+}
+.cc-ring-rev-face {
+  animation: cc-face-rev 70s linear infinite;
+}
+.cc-disc-0 {
+  animation: cc-disc-0 5s ease-in-out infinite;
+}
+.cc-disc-1 {
+  animation: cc-disc-1 5s ease-in-out -1.2s infinite;
+}
+.cc-disc-2 {
+  animation: cc-disc-2 5s ease-in-out -2.4s infinite;
+}
+.cc-orb {
+  animation: cc-orb 6s ease-in-out infinite;
+}
+
+.cc-lift {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.cc-lift:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 24px 48px rgba(46, 22, 140, 0.14);
+}
+
+details.cc-faq summary {
+  cursor: pointer;
+  list-style: none;
+}
+details.cc-faq summary::-webkit-details-marker {
+  display: none;
+}
+details.cc-faq[open] .cc-faq-icon {
+  transform: rotate(45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-float-1,
+  .cc-float-2,
+  .cc-float-3,
+  .cc-ring,
+  .cc-ring-face,
+  .cc-ring-rev,
+  .cc-ring-rev-face,
+  .cc-disc-0,
+  .cc-disc-1,
+  .cc-disc-2,
+  .cc-orb {
+    animation: none;
+  }
+  .cc-lift,
+  .cc-lift:hover {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Chart roles for the analytics page (validated default palette, light and dark). */
@@ -105,4 +337,35 @@ body {
   --viz-axis: #474747;
   --viz-ink-2: #9c9c9c;
   --viz-pending: #474747;
+}
+
+/* Sign-in, sign-up and onboarding: dotted ground with two soft 3D spheres behind the card. */
+.cc-auth {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cc-auth::before,
+.cc-auth::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+.cc-auth::before {
+  width: 420px;
+  height: 420px;
+  right: -120px;
+  top: -140px;
+  background: radial-gradient(circle at 32% 28%, #b9a4ff 0%, #7b52ff 38%, #4b21d6 75%, #2e128f 100%);
+  box-shadow: 0 60px 90px rgba(75, 33, 214, 0.25);
+}
+.cc-auth::after {
+  width: 180px;
+  height: 180px;
+  left: -40px;
+  bottom: -40px;
+  background: radial-gradient(circle at 32% 28%, #9bf2c9 0%, #19c37d 45%, #0b7a4c 100%);
+  box-shadow: 0 24px 40px rgba(11, 122, 76, 0.25);
 }
