@@ -19,6 +19,12 @@ export async function PATCH(request: Request) {
     opt_out_keywords:
       strList(body?.opt_out_keywords, 20)?.map((k) => k.toLowerCase()) ?? current.opt_out_keywords,
     opt_out_reply: str(body?.opt_out_reply, 1000) ?? current.opt_out_reply,
+    ai_enabled: typeof body?.ai_enabled === "boolean" ? body.ai_enabled : current.ai_enabled,
+    ai_instructions:
+      typeof body?.ai_instructions === "string" ? body.ai_instructions.trim().slice(0, 4000) : current.ai_instructions,
+    ai_knowledge:
+      typeof body?.ai_knowledge === "string" ? body.ai_knowledge.trim().slice(0, 30000) : current.ai_knowledge,
+    ai_handoff_message: str(body?.ai_handoff_message, 1000) ?? current.ai_handoff_message,
     updated_at: new Date().toISOString(),
   };
   const { data, error } = await access.supabase.from("wa_settings").upsert(next).select().single();

@@ -14,7 +14,9 @@ import {
   MessageCircle,
   PenLine,
   Search,
+  Hand,
   Send,
+  Sparkles,
   UserRound,
 } from "lucide-react";
 import { useCurrentWorkspace } from "@/components/app/workspace-context";
@@ -44,8 +46,9 @@ const VIA_LABEL: Record<string, string> = {
   automation: "Auto-reply",
   chatbot: "Chatbot",
   campaign: "Campaign",
-  flow: "Flow",
+  flow: "Drip sequence",
   api: "API",
+  ai: "AI reply",
 };
 
 const STAGES: { id: WaContact["status"]; label: string }[] = [
@@ -104,7 +107,9 @@ export default function InboxPage() {
   const [templateId, setTemplateId] = useState("");
   const [params, setParams] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [aiReady, setAiReady] = useState(false);
   const [live, setLive] = useState(false);
   const [checkedAt, setCheckedAt] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -166,8 +171,11 @@ export default function InboxPage() {
     waFetch<{ rules: WaAutoReply[] }>(`/api/whatsapp/auto-replies?workspaceId=${workspaceId}`)
       .then((d) => setQuickReplies(d.rules.filter((r) => r.response_type === "text" && r.response_text).slice(0, 5)))
       .catch(() => undefined);
-    waFetch<{ account: { connected: boolean } }>(`/api/whatsapp/account?workspaceId=${workspaceId}`)
-      .then((d) => setConnected(d.account.connected))
+    waFetch<{ account: { connected: boolean }; ai?: { available: boolean } }>(`/api/whatsapp/account?workspaceId=${workspaceId}`)
+      .then((d) => {
+        setConnected(d.account.connected);
+        setAiReady(!!d.ai?.available);
+      })
       .catch(() => setConnected(false));
   }, [workspaceId]);
 
@@ -273,7 +281,24 @@ export default function InboxPage() {
     }
   }
 
-  async function updateConversation(patch: { assigned_to?: string | null; status?: "open" | "closed" }) {
+  async function draftWithAi() {
+    if (!conversation) return;
+    setDrafting(true);
+    try {
+      const data = await waFetch<{ reply: string }>(`/api/whatsapp/conversations/${conversation.id}/suggest`, {
+        method: "POST",
+        body: JSON.stringify({ workspaceId }),
+      });
+      setTemplateMode(false);
+      setDraft(data.reply);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "AI could not draft a reply");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  async function updateConversation(patch: { assigned_to?: string | null; status?: "open" | "closed"; ai_paused?: boolean }) {
     if (!conversation) return;
     try {
       const data = await waFetch<{ conversation: WaConversation }>(`/api/whatsapp/conversations/${conversation.id}`, {
@@ -317,7 +342,7 @@ export default function InboxPage() {
         </div>
       )}
 
-      <div className="grid h-[calc(100vh-9rem)] min-h-[560px] grid-cols-1 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_6px_18px_rgba(46,22,140,0.05)] md:grid-cols-[300px_minmax(0,1fr)] min-[1360px]:grid-cols-[320px_minmax(0,1fr)_290px]">
+      <div className="grid h-[calc(100vh-9rem)] min-h-[560px] grid-cols-1 overflow-hidden rounded-3xl border border-line bg-white shadow-[0_6px_18px_rgba(46,22,140,0.05)] min-[768px]:grid-cols-[300px_minmax(0,1fr)] min-[1360px]:grid-cols-[320px_minmax(0,1fr)_290px]">
         {/* conversation list */}
         <section aria-label="Conversations" className={cn("flex min-h-0 flex-col border-r border-line", selectedId && "hidden md:flex")}>
           <div className="px-[18px] pb-3 pt-5">
@@ -406,6 +431,11 @@ export default function InboxPage() {
                       )}
                     </span>
                     <span className="mt-0.5 flex items-center gap-1.5">
+                      {c.needs_human && (
+                        <span className="flex flex-none items-center gap-1 whitespace-nowrap rounded-full bg-coral-soft px-2 py-0.5 text-[11.5px] font-bold text-coral-text">
+                          <Hand className="h-3 w-3" aria-hidden /> Needs you
+                        </span>
+                      )}
                       {c.contact?.tags?.[0] && (
                         <span className="rounded-full bg-violet-soft px-2 py-0.5 text-[11.5px] font-bold text-violet-dark">{c.contact.tags[0]}</span>
                       )}
@@ -476,6 +506,29 @@ export default function InboxPage() {
                   )}
                 </Button>
               </header>
+
+              {(conversation.needs_human || conversation.ai_paused) && (
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center gap-2 border-b px-4 py-2.5 text-[13px] sm:px-[22px]",
+                    conversation.needs_human ? "border-coral/30 bg-coral-soft text-coral-text" : "border-line bg-[#FBFAFF] text-body",
+                  )}
+                >
+                  {conversation.needs_human ? <Hand className="h-4 w-4" aria-hidden /> : <Sparkles className="h-4 w-4" aria-hidden />}
+                  <span className="font-semibold">
+                    {conversation.needs_human
+                      ? `Handed to your team${conversation.handoff_reason ? `: ${conversation.handoff_reason}` : ""}`
+                      : "AI replies are paused in this chat while your team handles it"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void updateConversation({ ai_paused: false })}
+                    className="ml-auto rounded-lg bg-white px-2.5 py-1 text-[12.5px] font-bold text-ink shadow-sm hover:bg-violet-wash"
+                  >
+                    Let AI reply again
+                  </button>
+                </div>
+              )}
 
               <div className="cc-chat-wall flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-5 sm:px-[26px]">
                 {groups.map((g) => (
@@ -566,8 +619,18 @@ export default function InboxPage() {
                     )}
                   </div>
                 ) : (
-                  quickReplies.length > 0 && (
+                  (quickReplies.length > 0 || aiReady) && (
                     <div className="mb-2.5 flex flex-wrap gap-2">
+                      {aiReady && (
+                        <button
+                          type="button"
+                          onClick={() => void draftWithAi()}
+                          disabled={drafting || contact.opted_out}
+                          className="flex items-center gap-1.5 rounded-full bg-violet px-3 py-1.5 text-[13px] font-semibold text-white shadow-[0_6px_14px_rgba(106,61,245,0.3)] hover:bg-violet-dark disabled:opacity-60"
+                        >
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden /> {drafting ? "Writing…" : "Draft with AI"}
+                        </button>
+                      )}
                       {quickReplies.map((r) => (
                         <button
                           key={r.id}

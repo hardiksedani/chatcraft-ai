@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bot, Trash2, Zap } from "lucide-react";
+import { Bot, Pencil, Plus, Sparkles, Trash2, Zap } from "lucide-react";
+import { Switch } from "@/components/app/fields";
 import { PageHeader } from "@/components/layout/page-header";
 import { waFetch } from "@/lib/whatsapp/client-fetch";
 import { useCurrentWorkspace } from "@/components/app/workspace-context";
@@ -33,6 +36,9 @@ export default function WhatsAppAutomationsPage() {
   const [settings, setSettings] = useState<WaSettings | null>(null);
   const [form, setForm] = useState(EMPTY_RULE);
   const [saving, setSaving] = useState(false);
+  const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [aiForm, setAiForm] = useState({ ai_instructions: "", ai_knowledge: "", ai_handoff_message: "" });
+  const router = useRouter();
 
   const load = useCallback(async () => {
     if (!workspaceId) return;
@@ -40,11 +46,17 @@ export default function WhatsAppAutomationsPage() {
       const [r, b, a] = await Promise.all([
         waFetch<{ rules: WaAutoReply[] }>(`/api/whatsapp/auto-replies?workspaceId=${workspaceId}`),
         waFetch<{ chatbots: WaChatbot[] }>(`/api/whatsapp/chatbots?workspaceId=${workspaceId}`),
-        waFetch<{ settings: WaSettings }>(`/api/whatsapp/account?workspaceId=${workspaceId}`),
+        waFetch<{ settings: WaSettings; ai?: { available: boolean } }>(`/api/whatsapp/account?workspaceId=${workspaceId}`),
       ]);
       setRules(r.rules);
       setChatbots(b.chatbots);
       setSettings(a.settings);
+      setAiAvailable(a.ai?.available ?? false);
+      setAiForm({
+        ai_instructions: a.settings.ai_instructions ?? "",
+        ai_knowledge: a.settings.ai_knowledge ?? "",
+        ai_handoff_message: a.settings.ai_handoff_message ?? "",
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not load automations");
     }
@@ -110,6 +122,45 @@ export default function WhatsAppAutomationsPage() {
     }
   }
 
+  async function newChatbot() {
+    if (!workspaceId) return;
+    try {
+      const { chatbot } = await waFetch<{ chatbot: WaChatbot }>("/api/whatsapp/chatbots", {
+        method: "POST",
+        body: JSON.stringify({
+          workspaceId,
+          name: "New chatbot",
+          flow: {
+            nodes: [
+              { id: "trigger", type: "trigger", position: { x: 0, y: 0 }, data: { keywords: [] } },
+              { id: "welcome", type: "text", position: { x: 0, y: 180 }, data: { text: "Hi {{name}}! Thanks for messaging us." } },
+            ],
+            edges: [{ id: "e-trigger-next", source: "trigger", target: "welcome" }],
+          },
+        }),
+      });
+      router.push(`/automations/chatbots/${chatbot.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not create a chatbot");
+    }
+  }
+
+  async function deleteChatbot(bot: WaChatbot) {
+    if (!workspaceId || !window.confirm(`Delete "${bot.name}"?`)) return;
+    try {
+      await waFetch(`/api/whatsapp/chatbots/${bot.id}?workspaceId=${workspaceId}`, { method: "DELETE" });
+      setChatbots((prev) => prev.filter((b) => b.id !== bot.id));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete the chatbot");
+    }
+  }
+
+  async function saveAi(e: React.FormEvent) {
+    e.preventDefault();
+    await saveSettings(aiForm);
+    toast.success("AI settings saved");
+  }
+
   async function toggleChatbot(bot: WaChatbot) {
     if (!workspaceId) return;
     try {
@@ -125,7 +176,10 @@ export default function WhatsAppAutomationsPage() {
 
   return (
     <>
-      <PageHeader title="Automations" description="Replies that go out automatically, in this order: opt-out, chatbots, auto-replies" />
+      <PageHeader
+        title="Automations"
+        description="Replies that go out automatically, in this order: opt-out, chatbots, keyword replies, AI, the default reply"
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
@@ -183,9 +237,13 @@ export default function WhatsAppAutomationsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Bot className="h-5 w-5" /> Chatbots</CardTitle>
               <CardDescription>
-                Multi-step flows that start on a keyword. The visual builder arrives in phase 3; flows can be created
-                through the API today.
+                Multi-step conversations that start on a keyword: menus, lead capture, FAQs, hand-offs.
               </CardDescription>
+              <div className="pt-2">
+                <Button size="sm" onClick={() => void newChatbot()}>
+                  <Plus className="h-4 w-4" /> New chatbot
+                </Button>
+              </div>
               {settings && (
                 <label className="flex items-center gap-2 pt-2 text-sm">
                   <input
@@ -208,11 +266,83 @@ export default function WhatsAppAutomationsPage() {
                       {bot.flow.nodes.length} steps, started {bot.triggered_count} times
                     </span>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => void toggleChatbot(bot)}>
-                    {bot.enabled ? "Turn off" : "Turn on"}
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Badge variant={bot.enabled ? "success" : "secondary"}>{bot.enabled ? "On" : "Off"}</Badge>
+                    <Button variant="outline" size="sm" onClick={() => void toggleChatbot(bot)}>
+                      {bot.enabled ? "Turn off" : "Turn on"}
+                    </Button>
+                    <Button asChild variant="ghost" size="icon" aria-label={`Edit ${bot.name}`}>
+                      <Link href={`/automations/chatbots/${bot.id}`}>
+                        <Pencil />
+                      </Link>
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label={`Delete ${bot.name}`} onClick={() => void deleteChatbot(bot)}>
+                      <Trash2 />
+                    </Button>
+                  </div>
                 </div>
               ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-violet" /> AI replies</CardTitle>
+              <CardDescription>
+                Claude answers messages that no chatbot or keyword reply handled, using what you write below. When it
+                can&apos;t help, or the customer asks for a person, it hands the chat to your team.
+              </CardDescription>
+              {settings && (
+                <div className="pt-2">
+                  <Switch
+                    checked={settings.ai_enabled}
+                    disabled={role === "agent" || aiAvailable === false}
+                    onChange={(v) => void saveSettings({ ai_enabled: v })}
+                    label={settings.ai_enabled ? "AI replies on" : "AI replies off"}
+                  />
+                </div>
+              )}
+              {aiAvailable === false && (
+                <p className="rounded-xl bg-sun-soft px-3 py-2 text-sm text-sun-text">
+                  AI is not set up on the server yet. Add <code className="font-mono">ANTHROPIC_API_KEY</code> to turn it on.
+                </p>
+              )}
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={saveAi} className="space-y-3">
+                <div className="space-y-1">
+                  <Label htmlFor="ai-instructions">How it should talk</Label>
+                  <Textarea
+                    id="ai-instructions"
+                    rows={3}
+                    disabled={role === "agent"}
+                    value={aiForm.ai_instructions}
+                    onChange={(e) => setAiForm({ ...aiForm, ai_instructions: e.target.value })}
+                    placeholder="Friendly and short. Reply in Hindi when the customer writes in Hindi. Never offer discounts."
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ai-knowledge">What it should know</Label>
+                  <Textarea
+                    id="ai-knowledge"
+                    rows={7}
+                    disabled={role === "agent"}
+                    value={aiForm.ai_knowledge}
+                    onChange={(e) => setAiForm({ ...aiForm, ai_knowledge: e.target.value })}
+                    placeholder={"Opening hours, prices, delivery areas, return policy, FAQs…"}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="ai-handoff">Message when handing to a person</Label>
+                  <Input
+                    id="ai-handoff"
+                    disabled={role === "agent"}
+                    value={aiForm.ai_handoff_message}
+                    onChange={(e) => setAiForm({ ...aiForm, ai_handoff_message: e.target.value })}
+                  />
+                </div>
+                {role !== "agent" && <Button type="submit">Save AI settings</Button>}
+              </form>
             </CardContent>
           </Card>
         </div>

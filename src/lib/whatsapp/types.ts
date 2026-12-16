@@ -1,4 +1,4 @@
-/** Row shapes for the ChatCraft AI tables (supabase/migrations/007_chatcraft_whatsapp.sql). */
+/** Row shapes for the ChatCraft AI tables (supabase/migrations). */
 
 export interface WaContact {
   id: string;
@@ -24,10 +24,13 @@ export interface WaConversation {
   assigned_to: string | null;
   last_message_at: string;
   last_message_preview: string;
+  ai_paused: boolean;
+  needs_human: boolean;
+  handoff_reason: string | null;
   created_at: string;
 }
 
-export type WaMessageVia = "manual" | "automation" | "chatbot" | "campaign" | "flow" | "api";
+export type WaMessageVia = "manual" | "automation" | "chatbot" | "campaign" | "flow" | "api" | "ai";
 
 export interface WaMessage {
   id: string;
@@ -118,6 +121,7 @@ export interface WaChatbotSession {
   waiting_var: string | null;
   collected: Record<string, string>;
   completed: boolean;
+  resume_at: string | null;
 }
 
 export interface WaSettings {
@@ -126,6 +130,10 @@ export interface WaSettings {
   chatbots_enabled: boolean;
   opt_out_keywords: string[];
   opt_out_reply: string;
+  ai_enabled: boolean;
+  ai_instructions: string;
+  ai_knowledge: string;
+  ai_handoff_message: string;
 }
 
 export interface WaApiKey {
@@ -143,4 +151,76 @@ export const DEFAULT_WA_SETTINGS: Omit<WaSettings, "workspace_id"> = {
   chatbots_enabled: true,
   opt_out_keywords: ["stop", "unsubscribe"],
   opt_out_reply: "You have been unsubscribed. Reply START to subscribe again.",
+  ai_enabled: false,
+  ai_instructions: "",
+  ai_knowledge: "",
+  ai_handoff_message: "Thanks for your patience. A member of our team will reply shortly.",
 };
+
+export type CampaignStatus = "draft" | "scheduled" | "sending" | "paused" | "completed" | "cancelled";
+
+export interface WaCampaign {
+  id: string;
+  workspace_id: string;
+  name: string;
+  template_name: string;
+  template_language: string | null;
+  params: string[];
+  audience: { tags?: string[]; match?: "any" | "all" };
+  status: CampaignStatus;
+  rate_per_minute: number;
+  scheduled_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export interface WaCampaignStats {
+  total: number;
+  pending: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+  delivered: number;
+  read: number;
+}
+
+export interface DripStep {
+  delay_minutes: number;
+  type: "template" | "text";
+  template?: string;
+  params?: string[];
+  text?: string;
+}
+
+export interface WaDrip {
+  id: string;
+  workspace_id: string;
+  name: string;
+  enabled: boolean;
+  trigger_type: "new_contact" | "tag_added" | "keyword";
+  trigger_value: string | null;
+  steps: DripStep[];
+  enrolled_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WaDripEnrollment {
+  id: string;
+  workspace_id: string;
+  drip_id: string;
+  contact_id: string;
+  next_step: number;
+  next_run_at: string;
+  status: "active" | "completed" | "cancelled";
+}
+
+export interface WaJob {
+  id: string;
+  workspace_id: string;
+  kind: string;
+  payload: Record<string, unknown>;
+  run_at: string;
+  attempts: number;
+}

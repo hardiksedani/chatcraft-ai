@@ -40,6 +40,12 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/whatsapp/c
 
   const patch: Record<string, unknown> = {};
   if (body?.status === "open" || body?.status === "closed") patch.status = body.status;
+  // Resolving hands the conversation back to the automations.
+  if (body?.status === "closed") Object.assign(patch, { needs_human: false, ai_paused: false, handoff_reason: null });
+  if (typeof body?.ai_paused === "boolean") {
+    patch.ai_paused = body.ai_paused;
+    if (!body.ai_paused) Object.assign(patch, { needs_human: false, handoff_reason: null });
+  }
   if (body?.assigned_to === null) patch.assigned_to = null;
   if (typeof body?.assigned_to === "string") {
     // Only assign to someone in this workspace.

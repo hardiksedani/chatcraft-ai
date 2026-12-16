@@ -28,6 +28,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   campaign: "Campaigns",
   flow: "Flows",
   api: "API",
+  ai: "AI replies",
 };
 
 const numberFormat = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });

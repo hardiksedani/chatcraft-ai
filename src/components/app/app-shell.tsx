@@ -43,7 +43,7 @@ const NAV: NavItem[] = [
   { href: "/overview", label: "Overview", icon: Home },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/contacts", label: "Contacts", icon: Users },
-  { label: "Campaigns", icon: Send, section: "Grow", soon: true },
+  { href: "/campaigns", label: "Campaigns", icon: Send, section: "Grow" },
   { href: "/automations", label: "Automations", icon: Bot },
   { href: "/templates", label: "Templates", icon: FileText },
   { label: "Orders", icon: ShoppingBag, section: "Sell", soon: true },

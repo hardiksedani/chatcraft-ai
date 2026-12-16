@@ -88,7 +88,7 @@ export default function OverviewPage() {
   }, [workspaceId]);
 
   const out = data?.outbound;
-  const automated = data ? (data.by_source.automation ?? 0) + (data.by_source.chatbot ?? 0) : 0;
+  const automated = data ? (data.by_source.automation ?? 0) + (data.by_source.chatbot ?? 0) + (data.by_source.ai ?? 0) + (data.by_source.flow ?? 0) : 0;
   const unassigned = data?.conversations_unassigned ?? 0;
 
   const kpis: { label: string; value: string; note: string; icon: LucideIcon; tone: string }[] = data

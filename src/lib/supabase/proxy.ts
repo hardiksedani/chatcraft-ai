@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeRedirect } from "@/lib/safe-redirect";
 import { getSupabaseEnv, SUPABASE_CONFIG_ERROR } from "./env";
 
-const PROTECTED = ["/overview", "/inbox", "/contacts", "/automations", "/templates", "/analytics", "/team", "/settings", "/onboarding"];
+const PROTECTED = ["/overview", "/inbox", "/contacts", "/campaigns", "/orders", "/bookings", "/automations", "/templates", "/analytics", "/team", "/settings", "/onboarding"];
 const AUTH_PAGES = ["/login", "/signup"];
 
 /** Refresh the Supabase session cookie and guard the app pages. */

@@ -23,6 +23,8 @@ export async function GET(request: Request) {
     account,
     settings,
     role: access.role,
+    ai: { available: !!process.env.ANTHROPIC_API_KEY },
+    scheduler: { configured: !!process.env.CRON_SECRET },
     webhook: {
       url: `${appUrl}/api/whatsapp/webhook`,
       verifyTokenConfigured: !!process.env.WHATSAPP_VERIFY_TOKEN,

@@ -71,6 +71,7 @@ export async function upsertContact(
   workspaceId: string,
   phone: string,
   name?: string | null,
+  info: { created?: boolean } = {},
 ): Promise<WaContact> {
   const normalized = normalizePhone(phone);
   const find = () =>
@@ -91,7 +92,10 @@ export async function upsertContact(
     .insert({ workspace_id: workspaceId, phone: normalized, name: name || null })
     .select()
     .single();
-  if (data) return data as WaContact;
+  if (data) {
+    info.created = true;
+    return data as WaContact;
+  }
 
   // Lost a race with a parallel insert: read the winner.
   const { data: winner } = await find();
@@ -139,6 +143,17 @@ export function insideSessionWindow(contact: Pick<WaContact, "last_inbound_at">)
   return Date.now() - new Date(contact.last_inbound_at).getTime() < SESSION_WINDOW_MS;
 }
 
+/** Fill {{name}}, {{first_name}}, {{phone}} and {{attr.key}} for one contact. */
+export function personalize(text: string, contact: Pick<WaContact, "name" | "phone" | "attributes">): string {
+  return text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (whole, key: string) => {
+    if (key === "name") return contact.name?.trim() || "there";
+    if (key === "first_name") return contact.name?.trim().split(/\s+/)[0] || "there";
+    if (key === "phone") return contact.phone;
+    if (key.startsWith("attr.")) return contact.attributes?.[key.slice(5)] ?? "";
+    return whole;
+  });
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Outbound                                                                   */
 /* -------------------------------------------------------------------------- */
@@ -159,7 +174,7 @@ export async function sendOutbound(
   contact: WaContact,
   content: OutboundContent,
   via: WaMessageVia,
-  options: { allowOptedOut?: boolean } = {},
+  options: { allowOptedOut?: boolean; campaignId?: string } = {},
 ): Promise<WaMessage> {
   if (!ctx.creds) throw new OutboundError("WhatsApp is not connected for this workspace.", 409);
   if (contact.status === "blocked") throw new OutboundError("This contact is blocked.", 409);
@@ -210,6 +225,7 @@ export async function sendOutbound(
       wamid: result.messageId ?? null,
       via,
       template_name: content.type === "template" ? content.name : null,
+      campaign_id: options.campaignId ?? null,
       error: result.ok ? null : result.error ?? "Send failed",
     })
     .select()
@@ -235,9 +251,79 @@ function ruleMatches(rule: WaAutoReply, text: string): boolean {
   });
 }
 
+function logError(what: string) {
+  return (err: unknown) => console.error(`[chatcraft] ${what} failed`, err);
+}
+
+async function loadRules(ctx: Ctx): Promise<WaAutoReply[]> {
+  const { data } = await ctx.db
+    .from("wa_auto_replies")
+    .select("*")
+    .eq("workspace_id", ctx.workspaceId)
+    .eq("enabled", true)
+    .order("priority", { ascending: false })
+    .order("created_at", { ascending: true });
+  return (data as WaAutoReply[] | null) ?? [];
+}
+
+async function sendRule(ctx: Ctx, contact: WaContact, rule: WaAutoReply): Promise<void> {
+  await ctx.db.from("wa_auto_replies").update({ triggered_count: rule.triggered_count + 1 }).eq("id", rule.id);
+  const content: OutboundContent | null =
+    rule.response_type === "template" && rule.response_template
+      ? { type: "template", name: rule.response_template }
+      : rule.response_text
+        ? { type: "text", text: rule.response_text }
+        : null;
+  if (content) await sendOutbound(ctx, contact, content, "automation").catch(logError("auto-reply"));
+}
+
+async function recentMessages(ctx: Ctx, conversationId: string): Promise<WaMessage[]> {
+  const { data } = await ctx.db
+    .from("wa_messages")
+    .select("direction,body,via,created_at")
+    .eq("workspace_id", ctx.workspaceId)
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: false })
+    .limit(24);
+  return ((data as WaMessage[] | null) ?? []).reverse();
+}
+
+export async function businessName(db: Ctx["db"], workspaceId: string): Promise<string> {
+  const { data } = await db.from("workspaces").select("name").eq("id", workspaceId).maybeSingle();
+  return (data?.name as string | undefined) ?? "the business";
+}
+
+/** Claude answers, or hands the conversation to a person. Returns false when AI could not help. */
+async function answerWithAi(ctx: Ctx, contact: WaContact, conv: WaConversation, settings: WaSettings): Promise<boolean> {
+  const { aiAvailable, writeReply } = await import("./ai");
+  if (!aiAvailable()) return false;
+  const result = await writeReply({
+    settings,
+    businessName: await businessName(ctx.db, ctx.workspaceId),
+    contactName: contact.name,
+    messages: await recentMessages(ctx, conv.id),
+    mode: "auto",
+  });
+  if (!result) return false;
+
+  if (result.handoff) {
+    await ctx.db
+      .from("wa_conversations")
+      .update({ ai_paused: true, needs_human: true, handoff_reason: result.reason || "Asked for a person", status: "open" })
+      .eq("id", conv.id);
+    const text = result.reply || settings.ai_handoff_message;
+    if (text) await sendOutbound(ctx, contact, { type: "text", text }, "ai").catch(logError("AI handoff message"));
+    return true;
+  }
+  if (!result.reply) return false;
+  await sendOutbound(ctx, contact, { type: "text", text: result.reply }, "ai");
+  return true;
+}
+
 /**
  * Handle one inbound WhatsApp message: save it once (Meta retries, so the
- * wamid is the dedupe key), then opt-out handling, chatbots, auto-replies.
+ * wamid is the dedupe key), then opt-out handling, drips, chatbots, keyword
+ * rules, AI replies and finally the default rule.
  */
 export async function processInbound(
   ctx: Ctx,
@@ -245,7 +331,8 @@ export async function processInbound(
   profileName?: string,
 ): Promise<{ duplicate: boolean }> {
   const text = messageText(message);
-  const contact = await upsertContact(ctx.db, ctx.workspaceId, message.from, profileName);
+  const info: { created?: boolean } = {};
+  const contact = await upsertContact(ctx.db, ctx.workspaceId, message.from, profileName, info);
   const conv = await getConversation(ctx.db, ctx.workspaceId, contact.id);
 
   const { error: insertError } = await ctx.db.from("wa_messages").insert({
@@ -294,6 +381,11 @@ export async function processInbound(
     return { duplicate: false };
   }
 
+  // Drip sequences start in the background; they never answer this message themselves.
+  const { enrollForEvent } = await import("./drips");
+  if (info.created) await enrollForEvent(ctx, contact, { type: "new_contact" }).catch(logError("drip"));
+  await enrollForEvent(ctx, contact, { type: "keyword", text }).catch(logError("drip"));
+
   if (settings.chatbots_enabled) {
     const handled = await runChatbots(ctx, contact, text).catch((err) => {
       console.error("[chatcraft] chatbot error", err);
@@ -302,37 +394,25 @@ export async function processInbound(
     if (handled) return { duplicate: false };
   }
 
-  if (settings.auto_reply_enabled) {
-    const { data: rules } = await ctx.db
-      .from("wa_auto_replies")
-      .select("*")
-      .eq("workspace_id", ctx.workspaceId)
-      .eq("enabled", true)
-      .order("priority", { ascending: false })
-      .order("created_at", { ascending: true });
-    const all = (rules as WaAutoReply[] | null) ?? [];
-    // Keyword rules win over the catch-all default rule.
-    const rule =
-      all.find((r) => r.trigger_type === "keyword" && ruleMatches(r, text)) ??
-      all.find((r) => r.trigger_type === "default");
-    if (rule) {
-      await ctx.db
-        .from("wa_auto_replies")
-        .update({ triggered_count: rule.triggered_count + 1 })
-        .eq("id", rule.id);
-      const content: OutboundContent | null =
-        rule.response_type === "template" && rule.response_template
-          ? { type: "template", name: rule.response_template }
-          : rule.response_text
-            ? { type: "text", text: rule.response_text }
-            : null;
-      if (content) {
-        await sendOutbound(ctx, contact, content, "automation").catch((err) =>
-          console.error("[chatcraft] auto-reply failed", err),
-        );
-      }
-    }
+  // Keyword rules first, then AI, then the catch-all default rule.
+  const rules = settings.auto_reply_enabled ? await loadRules(ctx) : [];
+  const keywordRule = rules.find((r) => r.trigger_type === "keyword" && ruleMatches(r, text));
+  if (keywordRule) {
+    await sendRule(ctx, contact, keywordRule);
+    return { duplicate: false };
   }
+
+  if (settings.ai_enabled && !conv.ai_paused) {
+    const handled = await answerWithAi(ctx, contact, conv, settings).catch((err) => {
+      console.error("[chatcraft] AI reply error", err);
+      return false;
+    });
+    if (handled) return { duplicate: false };
+  }
+
+  // While a person is on the way, the catch-all rule stays quiet.
+  const defaultRule = rules.find((r) => r.trigger_type === "default");
+  if (defaultRule && !conv.needs_human) await sendRule(ctx, contact, defaultRule);
 
   return { duplicate: false };
 }
