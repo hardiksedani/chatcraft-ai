@@ -52,7 +52,7 @@ Built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and Supabase (Auth,
 
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in.
-3. In the Supabase SQL editor, run the files in `supabase/migrations/` in order: `001_workspaces.sql`, `002_whatsapp.sql`, `003_phase2_team_realtime_analytics.sql`, `004_phase3_campaigns_drips_ai.sql`, `005_phase4_commerce_forms_bookings.sql`. Or run `npx supabase db push`.
+3. In the Supabase SQL editor, run the files in `supabase/migrations/` in order: `001_workspaces.sql`, `002_whatsapp.sql`, `003_phase2_team_realtime_analytics.sql`, `004_phase3_campaigns_drips_ai.sql`, `005_phase4_commerce_forms_bookings.sql`, `006_hardening_indexes.sql`. Or run `npx supabase db push`.
 4. In Supabase → Authentication → URL Configuration, add `https://your-domain/auth/callback` to the redirect URLs.
 5. In your Meta app, open WhatsApp → Configuration. Set the callback URL to `https://your-domain/api/whatsapp/webhook`, enter `WHATSAPP_VERIFY_TOKEN`, and subscribe to the `messages` field.
 6. `npm run dev`, sign up, create a workspace, then connect your number on **Settings**.
