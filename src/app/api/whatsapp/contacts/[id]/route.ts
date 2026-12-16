@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { requireMember } from "@/lib/whatsapp/auth";
+import { getCredentials } from "@/lib/whatsapp/account";
+import { requireMember, serviceDb } from "@/lib/whatsapp/auth";
+import { enrollForEvent } from "@/lib/whatsapp/drips";
+import type { WaContact } from "@/lib/whatsapp/types";
 import { workspaceIdFrom, readJson, str, strList } from "@/lib/whatsapp/http";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +14,13 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/whatsapp/c
   const body = await readJson(request);
   const access = await requireMember(body?.workspaceId as string | undefined);
   if (!access.ok) return access.response;
+
+  const { data: before } = await access.supabase
+    .from("wa_contacts")
+    .select("tags")
+    .eq("workspace_id", access.workspaceId)
+    .eq("id", id)
+    .maybeSingle();
 
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (body && "name" in body) patch.name = str(body.name, 200) ?? null;
@@ -29,6 +39,17 @@ export async function PATCH(request: Request, ctx: RouteContext<"/api/whatsapp/c
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: "Contact not found" }, { status: 404 });
+
+  // New tags can start drip sequences.
+  const oldTags = new Set(((before?.tags as string[] | undefined) ?? []).map((t) => t.toLowerCase()));
+  const added = (tags ?? []).filter((t) => !oldTags.has(t.toLowerCase()));
+  if (added.length) {
+    const creds = await getCredentials(await serviceDb(), access.workspaceId);
+    await enrollForEvent({ db: access.supabase, workspaceId: access.workspaceId, creds }, data as WaContact, {
+      type: "tag_added",
+      tags: added,
+    }).catch((err) => console.error("[chatcraft] drip enroll failed", err));
+  }
   return NextResponse.json({ contact: data });
 }
 

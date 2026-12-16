@@ -81,6 +81,14 @@ export async function POST(request: Request) {
 
     const creds = await getCredentials(await serviceDb(), workspaceId);
     const message = await sendOutbound({ db, workspaceId, creds }, contact, content, via);
+    if (via === "manual" && message.status !== "failed") {
+      // A person has taken over: AI stays quiet in this chat until it is resolved or resumed.
+      await db
+        .from("wa_conversations")
+        .update({ needs_human: false, ai_paused: true })
+        .eq("workspace_id", workspaceId)
+        .eq("id", message.conversation_id);
+    }
     const status = message.status === "failed" ? 502 : 200;
     return NextResponse.json({ message }, { status });
   } catch (err) {

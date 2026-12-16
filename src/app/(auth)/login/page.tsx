@@ -26,7 +26,7 @@ function LoginForm() {
       const supabase = createClient();
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
-      router.push(safeRedirect(params.get("redirect"), "/inbox"));
+      router.push(safeRedirect(params.get("redirect"), "/overview"));
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Login failed");
@@ -53,7 +53,7 @@ function LoginForm() {
 
 function SignupLink() {
   const redirect = useSearchParams().get("redirect");
-  const href = redirect ? `/signup?redirect=${encodeURIComponent(safeRedirect(redirect, "/inbox"))}` : "/signup";
+  const href = redirect ? `/signup?redirect=${encodeURIComponent(safeRedirect(redirect, "/overview"))}` : "/signup";
   return (
     <p className="mt-4 text-center text-sm text-muted-foreground">
       New here?{" "}
@@ -64,7 +64,7 @@ function SignupLink() {
 
 export default function LoginPage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+    <div className="cc-dots cc-auth flex min-h-screen items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center">
           <Logo className="mb-2 text-lg" />
