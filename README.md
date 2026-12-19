@@ -51,13 +51,32 @@ Built with Next.js 16 (App Router), React 19, Tailwind CSS 4 and Supabase (Auth,
 ## Setup
 
 1. `npm install`
-2. Copy `.env.example` to `.env.local` and fill it in.
+2. Copy `.env.example` to `.env.local` and fill it in. On Vercel, add the same names under Settings → Environment Variables (see below).
 3. In the Supabase SQL editor, run the files in `supabase/migrations/` in order: `001_workspaces.sql`, `002_whatsapp.sql`, `003_phase2_team_realtime_analytics.sql`, `004_phase3_campaigns_drips_ai.sql`, `005_phase4_commerce_forms_bookings.sql`, `006_hardening_indexes.sql`. Or run `npx supabase db push`.
 4. In Supabase → Authentication → URL Configuration, add `https://your-domain/auth/callback` to the redirect URLs.
 5. In your Meta app, open WhatsApp → Configuration. Set the callback URL to `https://your-domain/api/whatsapp/webhook`, enter `WHATSAPP_VERIFY_TOKEN`, and subscribe to the `messages` field.
 6. `npm run dev`, sign up, create a workspace, then connect your number on **Settings**.
 7. To sync templates, add your WhatsApp Business Account ID on **Templates** (or when connecting), then press **Sync from Meta**. The token needs the `whatsapp_business_management` permission.
 8. Realtime needs the `wa_messages` and `wa_conversations` tables in the `supabase_realtime` publication. Migration 003 adds them. Check under Database → Publications if the inbox doesn't show "Live".
+
+## Environment variables
+
+All names are plain, with no `NEXT_PUBLIC_` prefix. Set them in `.env.local` for local work, and in Vercel → Settings → Environment Variables for deploys (then redeploy).
+
+| Name | Where to find it | Notes |
+| --- | --- | --- |
+| `SUPABASE_URL` | Supabase → Project Settings → API → Project URL | Required |
+| `SUPABASE_ANON_KEY` | Supabase → Project Settings → API → `anon` public key | Required |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → `service_role` key | Required, secret, server only |
+| `APP_URL` | Your site address, e.g. `https://your-domain` | Optional; used for webhook and invite links |
+| `META_APP_SECRET` | Meta app → Settings → Basic | Required for the webhook |
+| `WHATSAPP_VERIFY_TOKEN` | Any long random string | Required for the webhook |
+| `ENCRYPTION_KEY` | `openssl rand -hex 32` | Required |
+| `CRON_SECRET` | Any long random string | Required for the scheduler |
+| `ANTHROPIC_API_KEY` | console.anthropic.com → API keys | Optional, for AI replies |
+| `ANTHROPIC_MODEL` | | Optional |
+
+The browser needs the Supabase URL and anon key, so `next.config.ts` copies just those two into the page bundle when the app is built. Both are public by design, and Row Level Security protects the data. Every other variable stays on the server. Because they are copied at build time, redeploy after changing them. The old `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_APP_URL` names still work as a fallback.
 
 ## Scheduler
 

@@ -17,7 +17,7 @@ export async function GET(request: Request) {
     getAccountSummary(db, access.workspaceId),
     getSettings(access.supabase, access.workspaceId),
   ]);
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
 
   return NextResponse.json({
     account,

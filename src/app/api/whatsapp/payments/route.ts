@@ -6,7 +6,7 @@ import { paymentSummary, savePaymentAccount, verifyRazorpayKeys } from "@/lib/wh
 export const dynamic = "force-dynamic";
 
 function webhookUrl(request: Request, workspaceId: string): string {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+  const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
   return `${appUrl}/api/payments/razorpay/${workspaceId}`;
 }
 
